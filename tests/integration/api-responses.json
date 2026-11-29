@@ -1,0 +1,146 @@
+{
+  "config": {
+    "data": {
+      "configId": "8b201017-0ff1-4478-b9bd-e565749f49cf",
+      "revision": "sha256:6e36bc23d079f89a57d43c94287440af06b7c5b92a77281d3b1f2239a6d86a7a",
+      "displayPath": "D:\\work\\config.toml_management\\tests\\integration\\tmpwd99t1d3\\config.toml",
+      "values": {
+        "model": "fixture-before"
+      },
+      "schemaStatus": "LOCAL_SCHEMA",
+      "descriptors": [
+        {
+          "pathSegments": [
+            "model"
+          ],
+          "types": [
+            "string"
+          ],
+          "description": "",
+          "renderer": "string",
+          "sensitivity": false,
+          "editable": true,
+          "constraints": {}
+        },
+        {
+          "pathSegments": [
+            "choice"
+          ],
+          "types": [
+            "string"
+          ],
+          "description": "",
+          "renderer": "string",
+          "sensitivity": false,
+          "editable": true,
+          "constraints": {},
+          "enumValues": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "pathSegments": [
+            "items"
+          ],
+          "types": [
+            "array"
+          ],
+          "description": "",
+          "renderer": "array",
+          "sensitivity": false,
+          "editable": true,
+          "constraints": {},
+          "itemTypes": [
+            "string"
+          ]
+        },
+        {
+          "pathSegments": [
+            "mapping"
+          ],
+          "types": [
+            "object"
+          ],
+          "description": "",
+          "renderer": "object",
+          "sensitivity": false,
+          "editable": true,
+          "constraints": {},
+          "additionalPropertyTypes": [
+            "boolean"
+          ]
+        },
+        {
+          "pathSegments": [
+            "booleanSchema"
+          ],
+          "types": [
+            "unknown"
+          ],
+          "description": "",
+          "renderer": "unsupported",
+          "editable": false,
+          "sensitivity": false
+        }
+      ],
+      "validation": {
+        "errors": [],
+        "warnings": [
+          "OFFICIAL_SCHEMA_COVERAGE_UNVERIFIED"
+        ]
+      }
+    },
+    "requestId": "dca8b293-f790-41bb-b845-5be735a1adce"
+  },
+  "preview": {
+    "data": {
+      "previewId": "859fce51-1ecb-40e7-b6df-71916279491e",
+      "baseRevision": "sha256:6e36bc23d079f89a57d43c94287440af06b7c5b92a77281d3b1f2239a6d86a7a",
+      "patchHash": "sha256:3f293b2cc4e1d96d25c61caadf024e188593ea1ad5caebe6f2458582ba204bfd",
+      "expiresAt": 1795923594.8505156,
+      "maskedDiff": [
+        {
+          "op": "set",
+          "path": [
+            "model"
+          ],
+          "before": {
+            "present": true,
+            "value": "fixture-before"
+          },
+          "after": {
+            "present": true,
+            "value": "fixture-after"
+          }
+        }
+      ],
+      "errors": [],
+      "warnings": [
+        "OFFICIAL_SCHEMA_COVERAGE_UNVERIFIED"
+      ]
+    },
+    "requestId": "3070059d-0303-4a78-b704-5968e5f53240"
+  },
+  "saved": {
+    "data": {
+      "configId": "8b201017-0ff1-4478-b9bd-e565749f49cf",
+      "revision": "sha256:d78672df7e28cb3b608dce14f52d2cca9036a1cf09cca65f81f06453cf7935f5",
+      "backupId": "3bd1a203-af61-475c-950b-09b7eb0f578c",
+      "warnings": []
+    },
+    "requestId": "04f24499-0d10-40a5-a265-2474c0177cff"
+  },
+  "backups": {
+    "data": {
+      "items": [
+        {
+          "backupId": "3bd1a203-af61-475c-950b-09b7eb0f578c",
+          "revision": "sha256:6e36bc23d079f89a57d43c94287440af06b7c5b92a77281d3b1f2239a6d86a7a",
+          "byteSize": 26
+        }
+      ]
+    },
+    "requestId": "6d23dd04-dc29-41d7-aa6b-c1d83e394745"
+  }
+}

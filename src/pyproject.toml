@@ -1,0 +1,31 @@
+[project]
+name = "codex-control-center"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi==0.165.0",
+  "tomlkit==0.15.3",
+  "jsonschema==4.26.0",
+  "filelock==3.20.3",
+  "platformdirs==4.14.9",
+  "uvicorn==0.40.0",
+  "PyYAML==6.0.2",
+  "pywin32==311; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0", "httpx==0.28.1"]
+
+[project.scripts]
+codex-control-center = "control_center.__main__:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["backend"]
+
+[tool.pytest.ini_options]
+pythonpath = ["backend"]
+testpaths = ["../tests/unit", "../tests/integration"]

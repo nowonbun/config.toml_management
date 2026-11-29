@@ -1,0 +1,25 @@
+{
+  "name": "codex-control-center-ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vue-tsc --noEmit && vite build",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "vue": "https://registry.npmjs.org/vue/-/vue-3.5.44.tgz",
+    "pinia": "3.0.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "https://registry.npmjs.org/@vitejs/plugin-vue/-/plugin-vue-6.0.10.tgz",
+    "typescript": "5.9.3",
+    "vite": "https://registry.npmjs.org/vite/-/vite-7.3.8.tgz",
+    "vitest": "https://registry.npmjs.org/vitest/-/vitest-4.1.10.tgz",
+    "vue-tsc": "https://registry.npmjs.org/vue-tsc/-/vue-tsc-3.3.14.tgz",
+    "@vue/test-utils": "2.4.6",
+    "jsdom": "27.4.0"
+  }
+}
