@@ -1,4 +1,4 @@
-"""MCP CRUD through the authenticated config API boundary."""
+"""MCP CRUD through the loopback config API boundary."""
 
 import pathlib
 import tempfile
@@ -41,12 +41,7 @@ class MCPApiIntegrationTest(unittest.TestCase):
         self.app = api.create_app(self.service, _ORIGIN, _Picker(self.path))
         self.client = testclient.TestClient(self.app, base_url=_ORIGIN)
         self.addCleanup(self.client.close)
-        token = self.app.state.security.bootstrap_token
-        response = self.client.post(_PREFIX + '/session/bootstrap',
-            json={'token': token}, headers={'Origin': _ORIGIN})
-        self.assertEqual(response.status_code, 200, response.text)
-        self.csrf = response.json()['data']['csrfToken']
-        self.headers = {'Origin': _ORIGIN, 'X-CSRF-Token': self.csrf}
+        self.headers = {'Origin': _ORIGIN}
         selected = self.client.post(_PREFIX + '/dialogs/open', json={},
                                     headers=self.headers)
         self.assertEqual(selected.status_code, 200, selected.text)

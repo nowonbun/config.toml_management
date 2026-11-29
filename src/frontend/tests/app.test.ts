@@ -76,7 +76,7 @@ describe('UI-01/02/06 user interactions', () => {
     expect(open).toHaveBeenCalledTimes(2);
     const dashboardAfterOpen = wrapper.findAll('nav button').find(button => button.text().includes('대시보드'));
     await dashboardAfterOpen?.trigger('click');
-    expect(wrapper.text()).toContain('세션 메모리만');
+    expect(wrapper.text()).toContain('탭 메모리만');
     expect(wrapper.text()).toContain('1개 등록');
     const compare = wrapper.findAll('nav button').find(button => button.text().includes('설정 비교'));
     await compare?.trigger('click');

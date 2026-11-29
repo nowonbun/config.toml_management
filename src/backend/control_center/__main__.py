@@ -128,7 +128,7 @@ def main(argv: list[str] | None = None) -> int:
                 print('스키마 미검증: 저장이 차단됩니다.', flush=True)
             if not arguments.no_browser:
                 webbrowser.open(
-                    f'{origin}/?bootstrap={app.state.security.bootstrap_token}')
+                    origin + '/')
             if root is not None:
                 def poll_server() -> None:
                     if not worker.is_alive() or server.should_exit:

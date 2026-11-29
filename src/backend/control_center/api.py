@@ -44,12 +44,6 @@ class _Body(pydantic.BaseModel):
     model_config = pydantic.ConfigDict(extra='forbid', strict=True)
 
 
-class BootstrapBody(_Body):
-    """일회 부트스트랩 요청."""
-
-    token: str = pydantic.Field(min_length=1, max_length=128)
-
-
 class OpenBody(_Body):
     """네이티브 선택 결과만 참조하는 요청."""
 
@@ -92,7 +86,7 @@ def _failure(request_id: str, status: int, code: str,
 
 
 class BrowserBoundary:
-    """정확한 Host/Origin, 세션, CSRF와 요청 크기를 검증하는 ASGI 경계."""
+    """정확한 Host/Origin과 요청 크기를 검증하는 ASGI 경계."""
 
     def __init__(self, app: Any, security_state: security.SecurityState):
         self._app = app
@@ -104,7 +98,9 @@ class BrowserBoundary:
             return
         request = requests.Request(scope)
         request_id = str(uuid.uuid4())
-        scope.setdefault('state', {})['request_id'] = request_id
+        state = scope.setdefault('state', {})
+        state['request_id'] = request_id
+        state['session_id'] = self._security.context_id
         code, status = self._check(request)
         if code:
             await _failure(request_id, status, code,
@@ -157,21 +153,11 @@ class BrowserBoundary:
         origin = request.headers.get('origin')
         if origin is not None and not self._security.valid_origin(origin):
             return 'ORIGIN_DENIED', 403
+        if (request.method not in ('GET', 'HEAD')
+                or origin is not None) and not self._security.valid_origin(origin):
+            return 'ORIGIN_DENIED', 403
         if not request.url.path.startswith('/api/'):
             return '', 200
-        mutation = request.method not in ('GET', 'HEAD')
-        if mutation and not self._security.valid_origin(origin):
-            return 'ORIGIN_DENIED', 403
-        if request.url.path == _PREFIX + '/session/bootstrap':
-            return '', 200
-        session_id = request.cookies.get('cc_session')
-        session = self._security.session(session_id)
-        if session is None:
-            return 'SESSION_REQUIRED', 401
-        if mutation and not secrets.compare_digest(
-                request.headers.get('x-csrf-token', ''), session.csrf_token):
-            return 'CSRF_DENIED', 403
-        request.scope['state']['session_id'] = session_id
         return '', 200
 
 
@@ -231,18 +217,6 @@ def create_app(
         return _failure(request.state.request_id, 500, 'INTERNAL_ERROR',
                         '내부 처리에 실패했습니다.')
 
-    @app.post(_PREFIX + '/session/bootstrap')
-    def bootstrap(request: requests.Request, body: BootstrapBody):
-        result = security_state.exchange(body.token)
-        if result is None:
-            return _failure(request.state.request_id, 403, 'BOOTSTRAP_DENIED',
-                            '부트스트랩 토큰이 만료되었거나 유효하지 않습니다.')
-        session_id, csrf_token = result
-        response = _success(request, {'csrfToken': csrf_token})
-        response.set_cookie('cc_session', session_id, httponly=True,
-                            samesite='strict', max_age=3600, path='/api/v1')
-        return response
-
     @app.get(_PREFIX + '/environment')
     def environment(request: requests.Request):
         return _success(request, {
@@ -253,15 +227,6 @@ def create_app(
                              else 'UNVERIFIED'),
             'limitations': ['create', 'recent', 'restore', 'mcpBridge'],
         })
-
-    @app.get(_PREFIX + '/session')
-    def resume_session(request: requests.Request):
-        session = security_state.session(request.state.session_id)
-        if session is None:
-            return _failure(request.state.request_id, 401, 'SESSION_REQUIRED',
-                            '유효한 로컬 세션이 필요합니다.')
-        return _success(request, {'active': True,
-                                  'csrfToken': session.csrf_token})
 
     @app.post(_PREFIX + '/dialogs/open')
     def choose(request: requests.Request, body: _Body):
@@ -379,7 +344,7 @@ def create_app(
         return _success(request, {'items': service.list_backups(
             config_id, request.state.session_id)})
 
-    @app.post(_PREFIX + '/session/shutdown')
+    @app.post(_PREFIX + '/app/shutdown')
     def stop(request: requests.Request, background_tasks: fastapi.BackgroundTasks,
              body: _Body):
         del body
@@ -392,7 +357,9 @@ def create_app(
     @app.api_route(_PREFIX + '/{remaining:path}',
                    methods=['GET', 'POST', 'PATCH', 'PUT', 'DELETE'])
     def unsupported(request: requests.Request, remaining: str):
-        del remaining
+        if remaining == 'session' or remaining.startswith('session/'):
+            return _failure(request.state.request_id, 404, 'NOT_FOUND',
+                            '요청을 처리할 수 없습니다.')
         return _failure(request.state.request_id, 501, 'NOT_IMPLEMENTED',
                         '이번 구현 범위에서 지원하지 않는 기능입니다.')
 

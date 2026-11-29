@@ -21,7 +21,7 @@ class _FixedPicker:
 
 
 def main() -> None:
-    """시험 프로세스의 stdout pipe로만 부트스트랩 정보를 전달한다."""
+    """시험 프로세스의 stdout pipe로 loopback 주소만 전달한다."""
     data_dir = pathlib.Path(sys.argv[1])
     static_dir = pathlib.Path(sys.argv[2])
     service = core.ConfigService(data_dir, schema={
@@ -45,9 +45,7 @@ def main() -> None:
             app, access_log=False, log_level='warning', proxy_headers=False,
             timeout_graceful_shutdown=2,
         ))
-        print(json.dumps({'origin': origin,
-                          'token': app.state.security.bootstrap_token}),
-              flush=True)
+        print(json.dumps({'origin': origin}), flush=True)
         try:
             server.run(sockets=[listener])
         finally:

@@ -38,11 +38,7 @@ def _api_test(tmp_path):
     service = core.ConfigService(tmp_path / 'db', schema={'type': 'object'})
     app = api.create_app(service, 'http://127.0.0.1:8211', Picker(root))
     with testclient.TestClient(app, base_url='http://127.0.0.1:8211') as client:
-        boot = client.post('/api/v1/session/bootstrap', json={
-            'token': app.state.security.bootstrap_token,
-        }, headers={'Origin': 'http://127.0.0.1:8211'}).json()['data']
-        headers = {'Origin': 'http://127.0.0.1:8211',
-                   'X-CSRF-Token': boot['csrfToken']}
+        headers = {'Origin': 'http://127.0.0.1:8211'}
         selected = client.post('/api/v1/dialogs/skills', json={},
                                headers=headers).json()['data']
         # Directory capabilities cannot be exchanged for file capabilities.

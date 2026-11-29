@@ -19,7 +19,7 @@ Codex의 `config.toml`을 로컬 웹 화면에서 편집하고, 변경 검토·�
 | 프런트 빌드 조건 | Node.js 20.x는 20.19 이상, 또는 22.12 이상, npm |
 | 최근 검증 환경 | Windows, Python 3.13.7, Node.js 25.8.1 |
 
-의존성·실행 조건의 기준: [Python 패키지 설정](D:/work/config.toml_management/src/pyproject.toml), [프런트 패키지 설정](D:/work/config.toml_management/src/frontend/package.json), [실행기](D:/work/config.toml_management/src/backend/control_center/__main__.py). GUI 사용에는 Tkinter와 데스크톱 세션이 필요합니다.
+의존성·실행 조건의 기준: [Python 패키지 설정](D:/work/config.toml_management/src/pyproject.toml), [프런트 패키지 설정](D:/work/config.toml_management/src/frontend/package.json), [실행기](D:/work/config.toml_management/src/backend/control_center/__main__.py). GUI 사용에는 Tkinter와 대화형 데스크톱 환경이 필요합니다.
 
 ### 지원 기능
 
@@ -91,6 +91,26 @@ codex-control-center --schema '<검토한 로컬 JSON 스키마의 절대 경로
 
 `--data-dir`에는 실사용 홈이나 다른 파일이 있는 일반 폴더 대신 앱 전용 폴더를 사용합니다. `--no-dialogs`에서는 파일·Skills 폴더 선택을 사용할 수 없으며 임의 경로 입력으로 우회하지 않습니다. 실행 터미널에서 `Ctrl+C`로 종료합니다.
 
+### 로컬 API 보안 모델
+
+앱은 브라우저 세션 로그인, 부트스트랩 URL 토큰, 쿠키 또는 CSRF 핸드셰이크 없이
+기동합니다. 기본 브라우저에서 열리는 `http://127.0.0.1:<port>/` 주소로 바로
+화면을 사용할 수 있습니다. 터미널에 표시된 실제 포트를 사용하면 브라우저에서
+같은 주소를 직접 열 수도 있습니다.
+
+서버는 loopback에만 바인딩하고 요청의 Host를 실행 중인 앱의 정확한 주소와
+대조하며, 변경 요청과 Origin이 제공된 요청은 앱의 정확한 Origin으로 제한합니다.
+CORS는 사용하지 않습니다. 이 경계는 원격 네트워크나 외부 웹 페이지의 접근을
+제한하지만, **같은 PC의 다른 프로그램은 앱 API에 직접 요청할 수 있습니다.**
+로컬 프로그램은 Host·Origin 헤더를 위조할 수 있으므로 이 API는 같은 PC의
+적대적 프로세스로부터 사용자를 격리하지 않습니다. 네이티브 파일 선택 ID와
+검토·백업 절차는 선택된 파일 경계와 실수 방지를 위한 흐름이지, 로컬 프로그램
+인증을 대체하지 않습니다.
+
+서버 내부 컨텍스트 ID는 파일 선택 및 작업 대상을 프로세스 내부에서 구분하는
+값이며 브라우저 로그인 자격 증명이 아닙니다. 대시보드의 등록 파일 목록은
+서버 컨텍스트와 별개인 **현재 브라우저 탭 메모리**에만 유지됩니다.
+
 ## 4. Usage: 사용 방법
 
 ### 프로젝트 등록과 대상 전환
@@ -146,7 +166,7 @@ Set-Location -LiteralPath 'D:\work\config.toml_management'
 python -m pytest -c src/pyproject.toml
 ```
 
-2026-11-29 이 대화에서 수행한 최종 자동 검증 결과입니다. 이 README 수정에서는 코드를 바꾸거나 아래 테스트를 다시 실행하지 않았습니다.
+2026-11-29 이 대화에서 인증 제거 변경 전에 수행한 자동 검증 이력입니다. 현재 인증 제거 변경을 포함한 최종 검증 결과가 아니며, 아래 수치를 최신 결과로 해석하지 않습니다. 이 README 수정에서는 코드를 바꾸거나 아래 테스트를 다시 실행하지 않았습니다.
 
 | 검사 | 확인 결과 |
 | --- | --- |

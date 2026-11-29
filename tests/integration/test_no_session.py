@@ -51,13 +51,31 @@ class NoSessionTest(unittest.TestCase):
         })
         self.assertEqual(foreign_origin.status_code, 403)
 
+    def test_native_selection_is_bound_to_its_app_instance(self):
+        selected = self.client.post('/api/v1/dialogs/open', json={}, headers={
+            'Origin': _ORIGIN,
+        }).json()['data']
+        other_service = core.ConfigService(
+            pathlib.Path(self.temp.name) / 'other-data')
+        self.addCleanup(other_service.close)
+        other_app = api.create_app(
+            other_service, _ORIGIN, picker=_FixedPicker(self.config))
+        other_client = testclient.TestClient(other_app, base_url=_ORIGIN)
+        self.addCleanup(other_client.close)
+        self.assertNotEqual(self.app.state.security.context_id,
+                            other_app.state.security.context_id)
+        response = other_client.post('/api/v1/configs/open', json={
+            'selectionId': selected['selectionId'],
+        }, headers={'Origin': _ORIGIN})
+        self.assertEqual(response.status_code, 403)
+
     def test_session_routes_are_not_compatibility_endpoints(self):
         for method, path in (
                 ('get', '/api/v1/session'),
                 ('post', '/api/v1/session/bootstrap'),
                 ('post', '/api/v1/session/shutdown')):
-            response = getattr(self.client, method)(
-                path, json={} if method == 'post' else None,
+            response = self.client.request(
+                method.upper(), path, json={} if method == 'post' else None,
                 headers={'Origin': _ORIGIN})
             self.assertEqual(response.status_code, 404, response.text)
 

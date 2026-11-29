@@ -14,6 +14,9 @@ describe('local API transport', () => {
   it('rejects malformed response instead of treating it as successful config', async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({data: {}, requestId: 'r'})));
     await expect(new ApiClient(fetcher).read('opaque')).rejects.toThrow('INVALID_RESPONSE');
+    expect(fetcher).toHaveBeenCalledWith('/api/v1/configs/opaque', expect.objectContaining({
+      method: 'GET', credentials: 'omit', headers: {'Accept': 'application/json'},
+    }));
   });
 
   it('decodes the actual provider descriptor and unix-seconds preview contract', async () => {

@@ -20,7 +20,7 @@ class _Picker:
 
 
 def main() -> None:
-    """시험 파일만 사용하며 인증 비밀은 fixture에 기록하지 않는다."""
+    """시험 파일만 사용하며 비밀값은 fixture에 기록하지 않는다."""
     target = pathlib.Path(__file__).resolve().parent
     with tempfile.TemporaryDirectory(dir=target) as temporary:
         directory = pathlib.Path(temporary)
@@ -39,11 +39,7 @@ def main() -> None:
         origin = 'http://127.0.0.1:8123'
         app = api.create_app(service, origin, _Picker(path))
         with testclient.TestClient(app, base_url=origin) as client:
-            bootstrap = client.post('/api/v1/session/bootstrap',
-                                    json={'token': app.state.security.bootstrap_token},
-                                    headers={'Origin': origin}).json()['data']
-            headers = {'Origin': origin,
-                       'X-CSRF-Token': bootstrap['csrfToken']}
+            headers = {'Origin': origin}
             selection = client.post('/api/v1/dialogs/open', json={},
                                     headers=headers).json()['data']
             opened = client.post('/api/v1/configs/open', json={

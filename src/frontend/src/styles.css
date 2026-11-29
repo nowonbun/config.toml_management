@@ -128,7 +128,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 24px 0; }
   .cc-bottom > span:last-child { display: none; }
 }
 
-/* Session-scoped target dashboard layout */
+/* Tab-local target dashboard layout */
 .cc-target-cards .cc-panel { border-top: 2px solid var(--accent); }
 .cc-target-cards h2 small { color: var(--muted); font-size: .72em; }
 .cc-project-list { margin-top: 10px; }

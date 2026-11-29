@@ -11,28 +11,24 @@ from control_center import __main__ as launcher
 
 class LauncherBoundaryTest(unittest.TestCase):
 
-    def test_real_loopback_startup_bootstrap_shutdown(self):
+    def test_real_loopback_startup_without_auth_shutdown(self):
         with tempfile.TemporaryDirectory(
                 dir=pathlib.Path(__file__).parent) as temporary:
             directory = pathlib.Path(temporary)
 
             def visit(url):
                 parsed = urllib.parse.urlsplit(url)
-                token = urllib.parse.parse_qs(parsed.query)['bootstrap'][0]
                 origin = f'{parsed.scheme}://{parsed.netloc}'
                 self.assertEqual(parsed.hostname, '127.0.0.1')
                 self.assertNotEqual(parsed.port, 0)
+                self.assertEqual(parsed.path, '/')
+                self.assertEqual(parsed.query, '')
+                self.assertEqual(parsed.fragment, '')
                 with httpx.Client(base_url=origin, trust_env=False) as client:
-                    bootstrap = client.post('/api/v1/session/bootstrap',
-                                            json={'token': token},
-                                            headers={'Origin': origin})
-                    self.assertEqual(bootstrap.status_code, 200)
-                    resumed = client.get('/api/v1/session')
-                    self.assertEqual(resumed.status_code, 200)
-                    csrf = bootstrap.json()['data']['csrfToken']
-                    stopped = client.post('/api/v1/session/shutdown', json={},
-                                          headers={'Origin': origin,
-                                                   'X-CSRF-Token': csrf})
+                    environment = client.get('/api/v1/environment')
+                    self.assertEqual(environment.status_code, 200)
+                    stopped = client.post('/api/v1/app/shutdown', json={},
+                                          headers={'Origin': origin})
                     self.assertEqual(stopped.status_code, 200)
                 return True
 

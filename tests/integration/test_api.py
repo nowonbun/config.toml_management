@@ -38,24 +38,13 @@ class InternalApiTest(unittest.TestCase):
         self.client = testclient.TestClient(self.app, base_url=_ORIGIN)
         self.addCleanup(self.client.close)
 
-    def bootstrap(self):
-        token = self.app.state.security.bootstrap_token
-        response = self.client.post(
-            _PREFIX + '/session/bootstrap', json={'token': token},
-            headers={'Origin': _ORIGIN},
-        )
-        self.assertEqual(response.status_code, 200, response.text)
-        self.csrf = response.json()['data']['csrfToken']
-        return token, response
-
     def mutate(self, method, route, body):
         return self.client.request(
             method, _PREFIX + route, json=body,
-            headers={'Origin': _ORIGIN, 'X-CSRF-Token': self.csrf},
+            headers={'Origin': _ORIGIN},
         )
 
     def open_config(self):
-        self.bootstrap()
         selected = self.mutate('POST', '/dialogs/open', {})
         self.assertEqual(selected.status_code, 200, selected.text)
         selection_id = selected.json()['data']['selectionId']
@@ -64,44 +53,22 @@ class InternalApiTest(unittest.TestCase):
         self.assertEqual(opened.status_code, 200, opened.text)
         return opened.json()['data']
 
-    def test_bootstrap_cookie_reuse_and_security_headers(self):
-        token, response = self.bootstrap()
-        cookie = response.headers['set-cookie']
-        self.assertIn('HttpOnly', cookie)
-        self.assertIn('SameSite=strict', cookie)
-        self.assertEqual(response.headers['cache-control'], 'no-store')
-        self.assertIn("default-src 'self'", response.headers[
+    def test_origin_host_and_security_headers_without_authentication(self):
+        environment = self.client.get(_PREFIX + '/environment')
+        self.assertEqual(environment.status_code, 200)
+        self.assertNotIn('set-cookie', environment.headers)
+        self.assertEqual(environment.headers['cache-control'], 'no-store')
+        self.assertIn("default-src 'self'", environment.headers[
             'content-security-policy'])
-        reused = self.client.post(
-            _PREFIX + '/session/bootstrap', json={'token': token},
-            headers={'Origin': _ORIGIN},
-        )
-        self.assertEqual(reused.status_code, 403)
-
-    def test_session_resume_returns_csrf_without_reusing_bootstrap(self):
-        self.bootstrap()
-        resumed = self.client.get(_PREFIX + '/session')
-        self.assertEqual(resumed.status_code, 200, resumed.text)
-        self.assertEqual(resumed.json()['data'],
-                         {'active': True, 'csrfToken': self.csrf})
-        self.assertEqual(resumed.headers['cache-control'], 'no-store')
-
-    def test_unauthenticated_bad_host_origin_and_csrf_denied(self):
-        self.assertEqual(self.client.get(_PREFIX + '/environment').status_code,
-                         401)
         self.assertEqual(self.client.get('/', headers={
             'Host': 'evil.test'}).status_code, 403)
-        self.bootstrap()
-        for headers in ({'Origin': 'https://evil.test'},
-                        {'Origin': _ORIGIN},
-                        {'Origin': _ORIGIN, 'X-CSRF-Token': 'wrong'}):
-            response = self.client.post(_PREFIX + '/dialogs/open',
-                                        json={}, headers=headers)
+        for headers in ({}, {'Origin': 'https://evil.test'}):
+            response = self.client.post(_PREFIX + '/dialogs/open', json={},
+                                        headers=headers)
             self.assertEqual(response.status_code, 403, response.text)
             self.assertIn('requestId', response.json())
 
     def test_dialog_cancel_and_arbitrary_path_rejected(self):
-        self.bootstrap()
         self.picker.path = None
         response = self.mutate('POST', '/dialogs/open', {})
         self.assertEqual(response.json()['data'], {'status': 'cancelled'})
@@ -110,17 +77,17 @@ class InternalApiTest(unittest.TestCase):
         self.assertEqual(response.status_code, 422)
         self.assertNotIn(str(self.path), response.text)
 
-    def test_selection_is_one_time_and_foreign_cookie_denied(self):
-        self.bootstrap()
+    def test_selection_is_one_time_and_cookie_does_not_authenticate(self):
         selected = self.mutate('POST', '/dialogs/open', {}).json()['data']
         body = {'selectionId': selected['selectionId']}
         first = self.mutate('POST', '/configs/open', body)
         self.assertEqual(first.status_code, 200)
         self.assertEqual(self.mutate('POST', '/configs/open', body).status_code,
                          403)
-        self.client.cookies.clear()
-        response = self.mutate('POST', '/configs/open', body)
-        self.assertEqual(response.status_code, 401)
+        response = self.client.request(
+            'POST', _PREFIX + '/configs/open', json=body,
+            headers={'Origin': _ORIGIN, 'Cookie': 'cc_session=forged'})
+        self.assertEqual(response.status_code, 403)
 
     def test_preview_save_backup_idempotency_and_external_conflict(self):
         opened = self.open_config()
@@ -160,7 +127,6 @@ class InternalApiTest(unittest.TestCase):
                          'model = "external"\n')
 
     def test_body_limit_and_validation_do_not_echo_secret(self):
-        self.bootstrap()
         response = self.mutate('POST', '/configs/open', {
             'selectionId': 'x' * (1024 * 1024 + 1),
         })
@@ -204,10 +170,7 @@ class InternalApiTest(unittest.TestCase):
         app = api.create_app(service, _ORIGIN, self.picker)
         client = testclient.TestClient(app, base_url=_ORIGIN)
         self.addCleanup(client.close)
-        session = client.post(_PREFIX + '/session/bootstrap', json={
-            'token': app.state.security.bootstrap_token},
-            headers={'Origin': _ORIGIN}).json()['data']
-        headers = {'Origin': _ORIGIN, 'X-CSRF-Token': session['csrfToken']}
+        headers = {'Origin': _ORIGIN}
         selected = client.post(_PREFIX + '/dialogs/open', json={},
                                headers=headers).json()['data']
         opened = client.post(_PREFIX + '/configs/open', json={
@@ -237,7 +200,6 @@ class InternalApiTest(unittest.TestCase):
                          ['boolean'])
 
     def test_unimplemented_actions_fail_closed(self):
-        self.bootstrap()
         response = self.mutate('POST', '/configs/create', {})
         self.assertEqual(response.status_code, 501)
         self.assertEqual(response.json()['error']['code'], 'NOT_IMPLEMENTED')

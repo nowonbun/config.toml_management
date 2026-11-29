@@ -44,7 +44,7 @@ class StaticNetworkTest(unittest.TestCase):
                 target=lambda: ready.put(process.stdout.readline()), daemon=True)
             reader.start()
             try:
-                # 정보는 pipe 안에서만 소비한다. 토큰을 assertion/log에 넣지 않는다.
+                # 테스트 프로세스는 loopback 주소만 stdout으로 전달한다.
                 details = json.loads(ready.get(timeout=15))
                 origin = details['origin']
                 with httpx.Client(base_url=origin, trust_env=False,
@@ -52,16 +52,13 @@ class StaticNetworkTest(unittest.TestCase):
                     deadline = time.monotonic() + 5
                     while True:
                         try:
-                            bootstrap = client.post(
-                                '/api/v1/session/bootstrap',
-                                json={'token': details['token']},
-                                headers={'Origin': origin})
+                            environment = client.get('/api/v1/environment')
                             break
                         except httpx.ConnectError:
                             if time.monotonic() >= deadline:
                                 raise
                             time.sleep(0.02)
-                    self.assertEqual(bootstrap.status_code, 200)
+                    self.assertEqual(environment.status_code, 200)
                     for path in [static_dir / 'index.html', *assets]:
                         route = ('/' if path.name == 'index.html' else
                                  '/' + path.relative_to(static_dir).as_posix())
@@ -73,8 +70,7 @@ class StaticNetworkTest(unittest.TestCase):
                         self.assertEqual(response.content, path.read_bytes())
                         self.assertEqual(response.headers['cache-control'],
                                          'no-store')
-                    csrf = bootstrap.json()['data']['csrfToken']
-                    headers = {'Origin': origin, 'X-CSRF-Token': csrf}
+                    headers = {'Origin': origin}
 
                     def checked(response):
                         self.assertEqual(response.status_code, 200)
@@ -119,13 +115,11 @@ class StaticNetworkTest(unittest.TestCase):
                     self.assertTrue(canary in after,
                                     '명시적으로 수정하지 않은 비밀값이 손실되었습니다.')
                     self.assertIn('# 시험 주석', after)
-                    stopped = client.post('/api/v1/session/shutdown', json={},
+                    stopped = client.post('/api/v1/app/shutdown', json={},
                                           headers=headers)
                     self.assertEqual(stopped.status_code, 200)
                 self.assertEqual(process.wait(timeout=5), 0)
                 logs = process.stdout.read() + process.stderr.read()
-                self.assertFalse(details['token'] in logs,
-                                 '시험 서버 로그에 세션 토큰이 발견되었습니다.')
                 self.assertFalse(canary in logs,
                                  '시험 서버 로그에 비밀 canary가 발견되었습니다.')
             finally:
